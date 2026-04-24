@@ -1,0 +1,97 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum CardStatus { DRAFT ACTIVE LISTED SOLD GRADED SUBMITTED_FOR_GRADING }
+enum MatchStatus { AI_MATCHED MANUAL_OVERRIDE UNMATCHED NEEDS_REVIEW }
+enum Marketplace { EBAY_US EBAY_AU EBAY_GB EBAY_CA EBAY_DE EBAY_FR EBAY_IT EBAY_ES }
+
+model Card {
+  id String @id @default(cuid())
+  sku String @unique
+  imageUrl String?
+  player String?
+  team String?
+  sport String? @default("Basketball")
+  year String?
+  brand String?
+  setName String?
+  cardNumber String?
+  parallel String?
+  rookie Boolean @default(false)
+  autograph Boolean @default(false)
+  serialNumber String?
+  condition String? @default("Ungraded")
+  purchasePrice Float @default(0)
+  marketRaw Float @default(0)
+  marketPsa9 Float @default(0)
+  marketPsa10 Float @default(0)
+  psa10Probability Float @default(0)
+  expectedProfit Float @default(0)
+  gradeDecision String?
+  matchStatus MatchStatus @default(UNMATCHED)
+  status CardStatus @default(DRAFT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  comps MarketComp[]
+  listings Listing[]
+  scans ScanResult[]
+}
+
+model ScanResult {
+  id String @id @default(cuid())
+  cardId String?
+  card Card? @relation(fields: [cardId], references: [id])
+  imageUrl String
+  rawAiJson Json
+  confidence Float
+  suggestedTitle String?
+  createdAt DateTime @default(now())
+}
+
+model MarketComp {
+  id String @id @default(cuid())
+  cardId String
+  card Card @relation(fields: [cardId], references: [id])
+  marketplace Marketplace
+  title String
+  itemUrl String?
+  price Float
+  currency String
+  condition String?
+  listingType String?
+  source String @default("EBAY")
+  sold Boolean @default(false)
+  observedAt DateTime @default(now())
+}
+
+model SniperOpportunity {
+  id String @id @default(cuid())
+  marketplace Marketplace
+  query String
+  itemId String @unique
+  title String
+  itemUrl String
+  buyPrice Float
+  estimatedMarketValue Float
+  expectedProfit Float
+  roiPercent Float
+  riskScore Float
+  decision String
+  createdAt DateTime @default(now())
+}
+
+model Listing {
+  id String @id @default(cuid())
+  cardId String
+  card Card @relation(fields: [cardId], references: [id])
+  marketplace Marketplace
+  ebayOfferId String?
+  ebayItemId String?
+  title String
+  description String
+  price Float
+  quantity Int @default(1)
+  status String @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
