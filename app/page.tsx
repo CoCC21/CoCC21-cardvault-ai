@@ -1,8 +1,51 @@
-'use client';
-import { useState } from 'react';
-export default function Home(){
- const [query,setQuery]=useState(''); const [market,setMarket]=useState<any>(null); const [grade,setGrade]=useState<any>(null);
- async function runMarket(){const r=await fetch('/api/ebay/market',{method:'POST',body:JSON.stringify({query}),headers:{'Content-Type':'application/json'}});setMarket(await r.json())}
- async function runGrade(){const r=await fetch('/api/grading',{method:'POST',body:JSON.stringify({centeringScore:90,cornersScore:86,edgesScore:88,surfaceScore:92,rawValue:40,psa9Value:85,psa10Value:220,purchasePrice:25,gradingFee:35,shippingFee:8,sellingFeePercent:13}),headers:{'Content-Type':'application/json'}});setGrade(await r.json())}
- return <main style={{fontFamily:'Arial',padding:28,maxWidth:1100,margin:'auto'}}><h1>CardVault AI Advanced</h1><p>AI grading predictor, global eBay market data, sniper, phone scanning workflow and direct eBay listing.</p><section><h2>Global eBay Market Search</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="2023 Prizm Victor Wembanyama Silver" style={{padding:10,width:'70%'}}/><button onClick={runMarket} style={{padding:10,marginLeft:8}}>Search Global eBay</button><pre>{market?JSON.stringify(market,null,2):''}</pre></section><section><h2>AI Grading Profit Engine</h2><button onClick={runGrade} style={{padding:10}}>Run sample grading decision</button><pre>{grade?JSON.stringify(grade,null,2):''}</pre></section><section><h2>Phone Scanning App</h2><p>Open this site on your phone, upload a card photo, review AI match, correct manually if needed, then list or add to grading batch.</p></section></main>
+"use client";
+import { useState } from "react";
+
+export default function Home() {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<any[]>([]);
+  const [inventory, setInventory] = useState<any[]>([]);
+
+  const searchEbay = async () => {
+    const res = await fetch(`/api/ebay?q=${query}`);
+    const data = await res.json();
+    setResults(data.items || []);
+  };
+
+  const addToInventory = (item: any) => {
+    setInventory([...inventory, item]);
+  };
+
+  return (
+    <main style={{ padding: 30, fontFamily: "Arial" }}>
+      <h1>CardVault AI Dashboard</h1>
+
+      <h2>🔍 Search eBay</h2>
+      <input
+        placeholder="Search card..."
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <button onClick={searchEbay}>Search</button>
+
+      <div>
+        {results.map((item, i) => (
+          <div key={i} style={{ border: "1px solid #ccc", margin: 10, padding: 10 }}>
+            <p><strong>{item.title}</strong></p>
+            <p>${item.price?.value}</p>
+            <button onClick={() => addToInventory(item)}>
+              Add to Inventory
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <h2>📦 Inventory</h2>
+      {inventory.map((item, i) => (
+        <div key={i}>
+          {item.title} - ${item.price?.value}
+        </div>
+      ))}
+    </main>
+  );
 }
